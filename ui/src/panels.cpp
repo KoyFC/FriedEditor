@@ -1201,6 +1201,12 @@ namespace editor_ui
                 draw->AddTriangleFilled(from, ImVec2(corner.x + (float)(command.m_x2 * scale), corner.y + (float)(command.m_y2 * scale)),
                                         ImVec2(corner.x + (float)(command.m_x3 * scale), corner.y + (float)(command.m_y3 * scale)), color);
                 break;
+            case DrawCommand::Kind::Text:
+            {
+                ImVec2 extent = ImGui::CalcTextSize(command.m_text.c_str());
+                draw->AddText(ImVec2(from.x - extent.x / 2, from.y - extent.y / 2), color, command.m_text.c_str());
+                break;
+            }
             default:
                 draw->AddRect(from, ImVec2(from.x + size.x, from.y + size.y), color, 0, 0, 1.5f);
                 break;

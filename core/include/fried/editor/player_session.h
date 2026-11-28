@@ -100,6 +100,9 @@ namespace fried::editor
         std::array<double, 9> m_parentTurn = {1, 0, 0, 0, 1, 0, 0, 0, 1};
         std::array<double, 3> m_parentScale = {1, 1, 1};
         std::array<double, 9> m_turn = {1, 0, 0, 0, 1, 0, 0, 0, 1};
+        // The extent of the node's mesh in its own axes, scaled: min x, y, z then max x, y, z. Only when it has a mesh.
+        bool m_hasBox = false;
+        std::array<double, 6> m_box = {0, 0, 0, 0, 0, 0};
     };
 
     // What a Camera3D sees, as eight corners in the world: the four of its near plane and then the four of a plane in front of it that stands for the far end, each going round the plane.

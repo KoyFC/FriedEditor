@@ -6,6 +6,7 @@
 #include "fried/editor/editor_state.h"
 #include "fried/editor/gizmo.h"
 #include "fried/editor/gizmo3d.h"
+#include "fried/editor/view_cube.h"
 #include "fried/editor/game_runner.h"
 #include "fried/editor/game_session.h"
 #include "fried/editor/log_tail.h"

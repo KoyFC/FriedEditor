@@ -1425,7 +1425,34 @@ namespace fried::editor
         {
             if (const ObjectBounds3D *box = bounds3DOf(*m_selected))
             {
-                list.push_back({DrawCommand::Kind::Rect, box->m_x, box->m_y, box->m_width, box->m_height, 0xffffc800});
+                if (box->m_hasBox)
+                {
+                    auto corner = [&](int index) {
+                        const std::array<double, 6> &b = box->m_box;
+                        double x = b[(index & 1) ? 3 : 0];
+                        double y = b[(index & 2) ? 4 : 1];
+                        double z = b[(index & 4) ? 5 : 2];
+                        const std::array<double, 9> &t = box->m_turn;
+                        return std::array<double, 3>{box->m_worldX + t[0] * x + t[1] * y + t[2] * z, box->m_worldY + t[3] * x + t[4] * y + t[5] * z,
+                                                     box->m_worldZ + t[6] * x + t[7] * y + t[8] * z};
+                    };
+                    for (int index = 0; index < 8; ++index)
+                    {
+                        for (int bit = 1; bit <= 4; bit <<= 1)
+                        {
+                            if (!(index & bit))
+                            {
+                                auto from = corner(index);
+                                auto to = corner(index | bit);
+                                m_frameView3D.addLine(list, from[0], from[1], from[2], to[0], to[1], to[2], 0xffffc800);
+                            }
+                        }
+                    }
+                }
+                else
+                {
+                    list.push_back({DrawCommand::Kind::Rect, box->m_x, box->m_y, box->m_width, box->m_height, 0xffffc800});
+                }
             }
         }
         for (const Frustum &frustum : m_frame.m_frusta)
@@ -1455,6 +1482,8 @@ namespace fried::editor
         }
         DrawList handles = Gizmo3D::draw(gizmoShapes(), active);
         list.insert(list.end(), handles.begin(), handles.end());
+        DrawList cube = ViewCube::draw(ViewCube::faces(m_frameView3D));
+        list.insert(list.end(), cube.begin(), cube.end());
         return list;
     }
 
@@ -3397,6 +3426,12 @@ namespace fried::editor
         }
         if (m_viewMode == ViewMode::ThreeD)
         {
+            if (auto face = ViewCube::hit(ViewCube::faces(m_frameView3D), frameX, frameY))
+            {
+                ViewCube::snap(m_viewport3D, *face);
+                cameraChanged();
+                return;
+            }
             if (auto handle = Gizmo3D::hit(gizmoShapes(), frameX, frameY))
             {
                 m_drag.m_kind = Drag::Kind::Handle3D;

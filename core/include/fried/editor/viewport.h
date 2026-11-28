@@ -16,7 +16,8 @@ namespace fried::editor
             Rect,
             FilledRect,
             Line,
-            FilledTriangle
+            FilledTriangle,
+            Text
         };
 
         Kind m_kind = Kind::Rect;
@@ -34,6 +35,9 @@ namespace fried::editor
 
         // How thick a line is, in pixels of the screen.
         double m_thickness = 1.5;
+
+        // A text is centered on m_x and m_y.
+        std::string m_text;
     };
 
     using DrawList = std::vector<DrawCommand>;

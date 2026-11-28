@@ -13,6 +13,7 @@ add_library(fried_editor_core STATIC
     src/import_settings.cpp
     src/gizmo.cpp
     src/gizmo3d.cpp
+    src/view_cube.cpp
     src/input_map.cpp
     src/log_tail.cpp
     src/message_channel.cpp

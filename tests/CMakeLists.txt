@@ -12,6 +12,7 @@ add_executable(core_tests
     game_runner_test.cpp
     gizmo_test.cpp
     gizmo3d_test.cpp
+    view_cube_test.cpp
     input_map_test.cpp
     log_tail_test.cpp
     modules_test.cpp

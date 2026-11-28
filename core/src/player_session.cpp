@@ -215,6 +215,11 @@ namespace fried::editor
                 numbers("parentTurn", box.m_parentTurn.data(), 9);
                 numbers("parentScale", box.m_parentScale.data(), 3);
                 numbers("turn", box.m_turn.data(), 9);
+                box.m_hasBox = entry.contains("box") && entry["box"].is_array() && entry["box"].size() == 6;
+                if (box.m_hasBox)
+                {
+                    numbers("box", box.m_box.data(), 6);
+                }
                 frame.m_bounds3D.push_back(std::move(box));
             }
             for (const auto &entry : listOf(header, "frusta"))

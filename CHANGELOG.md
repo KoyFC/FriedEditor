@@ -7,9 +7,14 @@ All notable changes to Fried Editor are written here, newest version first.
 - Each section uses `Added`, `Changed`, `Fixed` and `Removed`, and leaves out the ones it has no entries for.
 - The Release workflow copies a version's section into its GitHub release, see [Releasing](https://koyfc.github.io/FriedEditor/development/#releasing).
 
+### Changed
+- The square between the arrows of the Move gizmo touches them, in 2D and in 3D.
+
 ## vX.Y.Z
 
 ### Added
+- A view cube in the 3D view: clicking its Top, Bottom, Left, Right, Front or Back face looks at the target from that side.
+- The selection of a 3D object is outlined by the box of its mesh in the object's own axes instead of a screen rectangle (the editor protocol carries the mesh's extent as `box` in `bounds3D`).
 - The output of the build window is selected by line with a click, shift-click or drag instead of moving the window, and Ctrl+C or Copy Selection copies it (Ctrl+A selects all).
 - Modules in Player Settings: the General page and each platform's page choose the backend of each module (such as `kinematic` or `box2d` for 2D physics), and the ones a platform cannot run are listed and refused.
 - The inspector greys the settings the platform shown does not use, such as a collider's `friction` or a body's `bullet` where 2D physics is the default one, and a line above the components lists the platforms. Their tooltip names the module and the platforms.
