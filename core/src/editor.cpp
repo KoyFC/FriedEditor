@@ -3437,35 +3437,58 @@ namespace fried::editor
 
     bool Editor::beginModal(Modal kind, double frameX, double frameY)
     {
-        if (m_viewMode != ViewMode::TwoD || !m_selected || isLocked(*m_selected) || m_modal)
+        if (!m_selected || isLocked(*m_selected) || m_modal)
         {
             return false;
         }
-        const ObjectBounds *box = boundsOf(*m_selected);
-        if (!box)
-        {
-            return false;
-        }
-        m_drag = Drag();
         ModalState state;
         state.m_kind = kind;
         state.m_id = *m_selected;
-        state.m_start = transformOf(*m_selected);
         state.m_startFrameX = state.m_frameX = frameX;
         state.m_startFrameY = state.m_frameY = frameY;
-        std::pair<double, double> origin = box->m_origin ? *box->m_origin : std::make_pair(box->m_x, box->m_y);
-        state.m_originFrameX = m_viewport.worldToFrameX(origin.first);
-        state.m_originFrameY = m_viewport.worldToFrameY(origin.second);
+        if (m_viewMode == ViewMode::ThreeD)
+        {
+            const ObjectBounds3D *box = bounds3DOf(*m_selected);
+            if (!box)
+            {
+                return false;
+            }
+            state.m_is3D = true;
+            state.m_frame3D = Gizmo3DFrame::of(*box, m_isGizmoAtPivot);
+            state.m_start3D = transform3DOf(*m_selected);
+            std::optional<std::pair<double, double>> origin = m_frameView3D.project(state.m_frame3D.m_anchor[0], state.m_frame3D.m_anchor[1], state.m_frame3D.m_anchor[2]);
+            if (!origin)
+            {
+                return false;
+            }
+            state.m_originFrameX = origin->first;
+            state.m_originFrameY = origin->second;
+        }
+        else
+        {
+            const ObjectBounds *box = boundsOf(*m_selected);
+            if (!box)
+            {
+                return false;
+            }
+            state.m_start = transformOf(*m_selected);
+            std::pair<double, double> origin = box->m_origin ? *box->m_origin : std::make_pair(box->m_x, box->m_y);
+            state.m_originFrameX = m_viewport.worldToFrameX(origin.first);
+            state.m_originFrameY = m_viewport.worldToFrameY(origin.second);
+        }
+        m_drag = Drag();
         m_modal = state;
         changed();
         return true;
     }
 
-    void Editor::modalAxis(char axis)
+    void Editor::modalAxis(char axis, bool isPlane)
     {
-        if (m_modal)
+        if (m_modal && (axis != 'z' || m_modal->m_is3D))
         {
-            m_modal->m_axis = m_modal->m_axis == axis ? 0 : axis;
+            bool isSame = m_modal->m_axis == axis && m_modal->m_isPlane == isPlane;
+            m_modal->m_axis = isSame ? 0 : axis;
+            m_modal->m_isPlane = isSame ? false : isPlane;
             applyModal();
         }
     }
@@ -3508,7 +3531,14 @@ namespace fried::editor
 
     void Editor::applyModal()
     {
+        if (m_modal->m_is3D)
+        {
+            applyModal3D();
+            return;
+        }
         const ModalState &modal = *m_modal;
+        bool allowsX = modal.m_axis == 0 || (modal.m_isPlane ? modal.m_axis != 'x' : modal.m_axis == 'x');
+        bool allowsY = modal.m_axis == 0 || (modal.m_isPlane ? modal.m_axis != 'y' : modal.m_axis == 'y');
         bool isTyped = !modal.m_typed.empty() && modal.m_typed != "-" && modal.m_typed != ".";
         double typed = isTyped ? std::atof(modal.m_typed.c_str()) : 0.0;
         std::map<std::string, double> fields;
@@ -3518,16 +3548,13 @@ namespace fried::editor
             double deltaY = (modal.m_frameY - modal.m_startFrameY) / m_viewport.zoom();
             if (isTyped)
             {
-                deltaX = modal.m_axis == 'y' ? 0 : typed;
-                deltaY = modal.m_axis == 'y' ? typed : 0;
+                deltaX = allowsX ? typed : 0;
+                deltaY = allowsX ? 0 : typed;
             }
-            else if (modal.m_axis == 'x')
+            else
             {
-                deltaY = 0;
-            }
-            else if (modal.m_axis == 'y')
-            {
-                deltaX = 0;
+                deltaX = allowsX ? deltaX : 0;
+                deltaY = allowsY ? deltaY : 0;
             }
             fields = {{"x", std::round(modal.m_start.m_x + deltaX)}, {"y", std::round(modal.m_start.m_y + deltaY)}};
             if (!isTyped)
@@ -3559,11 +3586,11 @@ namespace fried::editor
                 double startDistance = std::max(1.0, std::hypot(modal.m_startFrameX - modal.m_originFrameX, modal.m_startFrameY - modal.m_originFrameY));
                 factor = std::hypot(modal.m_frameX - modal.m_originFrameX, modal.m_frameY - modal.m_originFrameY) / startDistance;
             }
-            if (modal.m_axis != 'y')
+            if (allowsX)
             {
                 fields["scaleX"] = std::round(modal.m_start.m_scaleX * factor * 100) / 100;
             }
-            if (modal.m_axis != 'x')
+            if (allowsY)
             {
                 fields["scaleY"] = std::round(modal.m_start.m_scaleY * factor * 100) / 100;
             }
@@ -3574,6 +3601,92 @@ namespace fried::editor
         }
         setTransformFields(modal.m_id, fields, m_drag.m_hasMoved);
         m_drag.m_hasMoved = true;
+        changed();
+    }
+
+    void Editor::applyModal3D()
+    {
+        using Kind = Handle3D::Kind;
+        const ModalState &modal = *m_modal;
+        bool allowed[3];
+        int count = 0;
+        int first = -1;
+        for (int axis = 0; axis < 3; ++axis)
+        {
+            char letter = (char)('x' + axis);
+            allowed[axis] = modal.m_axis == 0 || (modal.m_isPlane ? modal.m_axis != letter : modal.m_axis == letter);
+            count += allowed[axis] ? 1 : 0;
+            first = first < 0 && allowed[axis] ? axis : first;
+        }
+        bool isTyped = !modal.m_typed.empty() && modal.m_typed != "-" && modal.m_typed != ".";
+        double typed = isTyped ? std::atof(modal.m_typed.c_str()) : 0.0;
+        bool isSnapping = m_grid.m_isSnapping != m_isSnapHeld;
+        static const char *const positionFields[3] = {"x", "y", "z"};
+        static const char *const scaleFields[3] = {"scaleX", "scaleY", "scaleZ"};
+
+        std::map<std::string, double> fields;
+        if (modal.m_kind == Modal::Move)
+        {
+            if (isTyped)
+            {
+                fields[positionFields[first]] = modal.m_start3D.m_position[first] + typed;
+            }
+            else
+            {
+                Handle3D handle{Kind::MoveView, 0};
+                if (count == 1)
+                {
+                    handle = {Kind::MoveAxis, first};
+                }
+                else if (count == 2)
+                {
+                    handle = {Kind::MovePlane, allowed[0] ? (allowed[1] ? 2 : 1) : 0};
+                }
+                Gizmo3DDrag drag(handle, m_frameView3D, modal.m_frame3D, modal.m_start3D, modal.m_startFrameX, modal.m_startFrameY);
+                fields = snapped3D(drag.update(m_frameView3D, modal.m_frameX, modal.m_frameY));
+            }
+        }
+        else if (modal.m_kind == Modal::Rotate)
+        {
+            Vec3 forward, right, up;
+            m_frameView3D.axes(forward.data(), right.data(), up.data());
+            Vec3 axis = modal.m_axis == 0 ? forward : modal.m_frame3D.m_parentAxes[modal.m_axis - 'x'];
+            if (isTyped)
+            {
+                fields = Gizmo3DDrag::turned(modal.m_frame3D, axis, modal.m_start3D, typed);
+            }
+            else
+            {
+                Gizmo3DDrag drag({modal.m_axis == 0 ? Kind::RotateView : Kind::RotateAxis, modal.m_axis == 0 ? 0 : modal.m_axis - 'x'}, m_frameView3D, modal.m_frame3D, modal.m_start3D,
+                                 modal.m_startFrameX, modal.m_startFrameY);
+                fields = drag.update(m_frameView3D, modal.m_frameX, modal.m_frameY, isSnapping ? m_grid.m_rotationStep : 0.0);
+            }
+        }
+        else
+        {
+            double factor = typed;
+            if (!isTyped)
+            {
+                double startDistance = std::max(1.0, std::hypot(modal.m_startFrameX - modal.m_originFrameX, modal.m_startFrameY - modal.m_originFrameY));
+                factor = std::hypot(modal.m_frameX - modal.m_originFrameX, modal.m_frameY - modal.m_originFrameY) / startDistance;
+            }
+            for (int axis = 0; axis < 3; ++axis)
+            {
+                if (allowed[axis])
+                {
+                    fields[scaleFields[axis]] = std::round(modal.m_start3D.m_scale[axis] * factor * 100) / 100;
+                }
+            }
+            if (!isTyped)
+            {
+                fields = snapped3D(fields);
+            }
+        }
+        if (!fields.empty())
+        {
+            setTransformFields(modal.m_id, fields, m_drag.m_hasMoved);
+            m_drag.m_hasMoved = true;
+        }
         changed();
     }
 
@@ -3607,7 +3720,12 @@ namespace fried::editor
         std::string text = names[(int)m_modal->m_kind];
         if (m_modal->m_axis != 0)
         {
-            text += std::string(" ") + (char)std::toupper(m_modal->m_axis);
+            text += " ";
+            for (char letter : std::string(m_modal->m_is3D ? "xyz" : "xy"))
+            {
+                bool isChosen = m_modal->m_isPlane ? letter != m_modal->m_axis : letter == m_modal->m_axis;
+                text += isChosen ? std::string(1, (char)std::toupper(letter)) : std::string();
+            }
         }
         if (!m_modal->m_typed.empty())
         {

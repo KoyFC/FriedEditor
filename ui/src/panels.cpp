@@ -1205,7 +1205,7 @@ namespace editor_ui
 
         ImGuiIO &modalIo = ImGui::GetIO();
         bool isModalFrame = m_editor.isModal();
-        if (!isModalFrame && isTwoD && isHovered && m_dragKind == 0 && !modalIo.WantTextInput && !modalIo.KeyCtrl && !modalIo.KeyAlt && !ImGui::IsMouseDown(ImGuiMouseButton_Right))
+        if (!isModalFrame && isHovered && m_dragKind == 0 && !modalIo.WantTextInput && !modalIo.KeyCtrl && !modalIo.KeyAlt && !ImGui::IsMouseDown(ImGuiMouseButton_Right))
         {
             if (ImGui::IsKeyPressed(ImGuiKey_G, false))
             {
@@ -1224,13 +1224,12 @@ namespace editor_ui
         else if (isModalFrame)
         {
             m_editor.modalMove(frameX, frameY);
-            if (ImGui::IsKeyPressed(ImGuiKey_X, false))
+            for (auto [key, letter] : {std::make_pair(ImGuiKey_X, 'x'), std::make_pair(ImGuiKey_Y, 'y'), std::make_pair(ImGuiKey_Z, 'z')})
             {
-                m_editor.modalAxis('x');
-            }
-            if (ImGui::IsKeyPressed(ImGuiKey_Y, false))
-            {
-                m_editor.modalAxis('y');
+                if (ImGui::IsKeyPressed(key, false))
+                {
+                    m_editor.modalAxis(letter, modalIo.KeyShift);
+                }
             }
             for (int digit = 0; digit <= 9; ++digit)
             {

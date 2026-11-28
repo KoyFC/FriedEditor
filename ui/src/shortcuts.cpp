@@ -32,9 +32,9 @@ namespace editor_ui
             {ImGuiKey_V, true, false, false},          // Paste
             {ImGuiKey_Delete, false, false, false},    // Delete
             {ImGuiKey_F2, false, false, false},        // Rename
-            {ImGuiKey_W, false, false, false},         // MoveTool
-            {ImGuiKey_E, false, false, false},         // RotateTool
-            {ImGuiKey_T, false, false, false},         // ScaleTool
+            {ImGuiKey_Q, false, false, false},         // MoveTool
+            {ImGuiKey_W, false, false, false},         // RotateTool
+            {ImGuiKey_E, false, false, false},         // ScaleTool
             {ImGuiKey_F, false, false, false},         // FrameSelected
             {ImGuiKey_F5, false, false, false},        // PlayProject
             {ImGuiKey_F6, false, false, false},        // PlayScene

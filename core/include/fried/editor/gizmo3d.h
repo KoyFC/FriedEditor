@@ -111,6 +111,9 @@ namespace fried::editor
 
         const Handle3D &handle() const { return m_handle; }
 
+        // The rotation fields of a node turned by an angle about an axis of the world, from the turn it started with.
+        static std::map<std::string, double> turned(const Gizmo3DFrame &frame, const Vec3 &worldAxis, const Transform3DValues &start, double degrees);
+
     private:
         Handle3D m_handle;
         Gizmo3DFrame m_frame;

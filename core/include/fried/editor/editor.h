@@ -485,12 +485,12 @@ namespace fried::editor
             Scale
         };
 
-        // Starts one at a point of the frame. Only in the 2D view, with a node selected that is not locked.
+        // Starts one at a point of the frame, with a node selected that is not locked. In 3D a move follows the view and a rotation turns about the line of sight until an axis is chosen.
         bool beginModal(Modal kind, double frameX, double frameY);
         bool isModal() const { return m_modal.has_value(); }
 
-        // Limits the change to one axis, "x" or "y", and frees it when it is asked for again.
-        void modalAxis(char axis);
+        // Limits the change to one axis, "x", "y" or "z", or with isPlane to the other two, and frees it when it is asked for again.
+        void modalAxis(char axis, bool isPlane = false);
 
         // Types a number that replaces the pointer: pixels for a move, degrees for a rotation, a factor for a scale.
         void modalType(char character);
@@ -705,9 +705,13 @@ namespace fried::editor
         {
             Modal m_kind = Modal::Move;
             char m_axis = 0;
+            bool m_isPlane = false;
+            bool m_is3D = false;
             std::string m_typed;
             std::string m_id;
             TransformValues m_start;
+            Transform3DValues m_start3D;
+            Gizmo3DFrame m_frame3D;
             double m_startFrameX = 0;
             double m_startFrameY = 0;
             double m_originFrameX = 0;
@@ -718,5 +722,6 @@ namespace fried::editor
         std::optional<ModalState> m_modal;
 
         void applyModal();
+        void applyModal3D();
     };
 }

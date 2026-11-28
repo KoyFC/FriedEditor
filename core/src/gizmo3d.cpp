@@ -482,11 +482,24 @@ namespace fried::editor
         }
     }
 
+    std::map<std::string, double> Gizmo3DDrag::turned(const Gizmo3DFrame &frame, const Vec3 &worldAxis, const Transform3DValues &start, double degrees)
+    {
+        static const char *const rotationFields[3] = {"rotationX", "rotationY", "rotationZ"};
+        // The axis in the parent's space, where the node's own turn is.
+        Vec3 axis = {dot(worldAxis, frame.m_parentAxes[0]), dot(worldAxis, frame.m_parentAxes[1]), dot(worldAxis, frame.m_parentAxes[2])};
+        Vec3 angles = Rotation3D::toAngles(Rotation3D::multiply(Rotation3D::about(normalized(axis), degrees), Rotation3D::toMatrix(start.m_rotation)));
+        std::map<std::string, double> fields;
+        for (int field = 0; field < 3; ++field)
+        {
+            fields[rotationFields[field]] = roundTo(angles[field], 0.01);
+        }
+        return fields;
+    }
+
     std::map<std::string, double> Gizmo3DDrag::update(const Viewport3D &viewport, double frameX, double frameY, double angleStep) const
     {
         using Kind = Handle3D::Kind;
         static const char *const positionFields[3] = {"x", "y", "z"};
-        static const char *const rotationFields[3] = {"rotationX", "rotationY", "rotationZ"};
         static const char *const scaleFields[3] = {"scaleX", "scaleY", "scaleZ"};
 
         std::map<std::string, double> fields;
@@ -528,19 +541,13 @@ namespace fried::editor
             std::optional<Vec3> point = onPlane(anchor, m_rotationAxis, ray);
             if (point)
             {
-                double turned = (angleIn(m_rotationAxis, m_basisA, m_basisB, anchor, *point) - m_startAngle) * s_degrees;
-                turned = std::remainder(turned, 360.0);
+                double degrees = (angleIn(m_rotationAxis, m_basisA, m_basisB, anchor, *point) - m_startAngle) * s_degrees;
+                degrees = std::remainder(degrees, 360.0);
                 if (angleStep > 0)
                 {
-                    turned = roundTo(turned, angleStep);
+                    degrees = roundTo(degrees, angleStep);
                 }
-                // The axis in the parent's space, where the node's own turn is.
-                Vec3 axis = {dot(m_rotationAxis, m_frame.m_parentAxes[0]), dot(m_rotationAxis, m_frame.m_parentAxes[1]), dot(m_rotationAxis, m_frame.m_parentAxes[2])};
-                Vec3 angles = Rotation3D::toAngles(Rotation3D::multiply(Rotation3D::about(normalized(axis), turned), Rotation3D::toMatrix(m_start.m_rotation)));
-                for (int field = 0; field < 3; ++field)
-                {
-                    fields[rotationFields[field]] = roundTo(angles[field], 0.01);
-                }
+                fields = turned(m_frame, m_rotationAxis, m_start, degrees);
             }
             break;
         }

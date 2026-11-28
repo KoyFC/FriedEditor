@@ -849,6 +849,20 @@ TEST_CASE("G, R and S change the selected node with the pointer or a typed numbe
     editor.commands().undo();
     CHECK(editor.document().componentField("sprite", transformRef(), "x") == nlohmann::json(288));
 
+    // Shift with an axis holds that one still and moves the others, and the same key again frees them.
+    REQUIRE(editor.beginModal(Editor::Modal::Move, startX, startY));
+    editor.modalAxis('x', true);
+    editor.modalMove(startX + 30 * view.zoom(), startY + 50 * view.zoom());
+    CHECK(editor.document().componentField("sprite", transformRef(), "x") == nlohmann::json(288));
+    CHECK(editor.document().componentField("sprite", transformRef(), "y") == nlohmann::json(210));
+    CHECK(editor.modalText() == "Move Y");
+    editor.modalAxis('x', true);
+    CHECK(editor.document().componentField("sprite", transformRef(), "x") == nlohmann::json(318));
+    CHECK(editor.modalText() == "Move");
+    editor.confirmModal();
+    editor.commands().undo();
+    CHECK(editor.document().componentField("sprite", transformRef(), "x") == nlohmann::json(288));
+
     // A typed number replaces the pointer.
     REQUIRE(editor.beginModal(Editor::Modal::Move, startX, startY));
     editor.modalAxis('y');
