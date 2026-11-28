@@ -285,15 +285,15 @@ namespace fried::editor
                 shape.m_handle = {Kind::MovePlane, normal};
                 shape.m_color = s_axisColors[normal];
                 shape.m_fill = withAlpha(s_axisColors[normal], 0x66);
-                shape.m_polygons.push_back(polygonOf({corner(0.3, 0.3), corner(0.55, 0.3), corner(0.55, 0.55), corner(0.3, 0.55)}));
+                shape.m_polygons.push_back(polygonOf({corner(0, 0), corner(0.3, 0), corner(0.3, 0.3), corner(0, 0.3)}));
                 if (shape.m_polygons.back().empty())
                 {
                     continue;
                 }
-                addSegment(shape, corner(0.3, 0.3), corner(0.55, 0.3), false);
-                addSegment(shape, corner(0.55, 0.3), corner(0.55, 0.55), false);
-                addSegment(shape, corner(0.55, 0.55), corner(0.3, 0.55), false);
-                addSegment(shape, corner(0.3, 0.55), corner(0.3, 0.3), false);
+                addSegment(shape, corner(0, 0), corner(0.3, 0), false);
+                addSegment(shape, corner(0.3, 0), corner(0.3, 0.3), false);
+                addSegment(shape, corner(0.3, 0.3), corner(0, 0.3), false);
+                addSegment(shape, corner(0, 0.3), corner(0, 0), false);
                 list.push_back(shape);
             }
             for (int axis = 0; axis < 3; ++axis)
