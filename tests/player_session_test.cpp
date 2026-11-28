@@ -112,8 +112,8 @@ TEST_CASE("a session greets the player, learns the schema and relays requests")
     CHECK(received.m_bounds[0].m_origin->second == -4);
 
     nlohmann::json solid = {{"id", "ball"}, {"x", 10}, {"y", 20}, {"width", 30}, {"height", 40}, {"depth", 5.5}, {"originX", 25}, {"originY", 40},
-                            {"worldX", 1}, {"worldY", 2}, {"worldZ", 3},
-                            {"axes", nlohmann::json::array({{{"x", 35}, {"y", 40}}, {{"x", 25}, {"y", 30}}, {{"x", 26}, {"y", 41}}})}};
+                            {"worldX", 1}, {"worldY", 2}, {"worldZ", 3}, {"centerX", 4}, {"centerY", 5}, {"centerZ", 6},
+                            {"parentTurn", nlohmann::json::array({0, 1, 0, 1, 0, 0, 0, 0, 1})}, {"parentScale", nlohmann::json::array({2, 3, 4})}};
     received = Frame();
     REQUIRE(player.send({{"type", "frame"}, {"width", 1}, {"height", 1}, {"bounds3D", nlohmann::json::array({solid})}}));
     pumpUntil(session, [&] { return received.m_width != 0; });
@@ -121,8 +121,11 @@ TEST_CASE("a session greets the player, learns the schema and relays requests")
     CHECK(received.m_bounds3D[0].m_id == "ball");
     CHECK(received.m_bounds3D[0].m_depth == 5.5);
     CHECK(received.m_bounds3D[0].m_worldZ == 3);
-    REQUIRE(received.m_bounds3D[0].m_axes.size() == 3);
-    CHECK(received.m_bounds3D[0].m_axes[1].second == 30);
+    CHECK(received.m_bounds3D[0].m_centerY == 5);
+    CHECK(received.m_bounds3D[0].m_parentTurn[1] == 1);
+    CHECK(received.m_bounds3D[0].m_parentTurn[0] == 0);
+    CHECK(received.m_bounds3D[0].m_parentScale[2] == 4);
+    CHECK(received.m_bounds3D[0].m_turn[0] == 1);
 
     nlohmann::json frustum = {{"id", "eye"}, {"corners", nlohmann::json::array()}};
     for (int number = 0; number < 24; ++number)

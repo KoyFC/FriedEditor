@@ -9,6 +9,7 @@
 
 #include <functional>
 #include <memory>
+#include <array>
 #include <optional>
 #include <string>
 #include <vector>
@@ -91,8 +92,14 @@ namespace fried::editor
         double m_worldX = 0;
         double m_worldY = 0;
         double m_worldZ = 0;
-        // Where one more unit of the node's x, y and z lands, or empty when one of them is behind the camera.
-        std::vector<std::pair<double, double>> m_axes;
+        // The middle of the node's mesh in the world, which is its origin when it has none.
+        double m_centerX = 0;
+        double m_centerY = 0;
+        double m_centerZ = 0;
+        // The turn of the node's parent and of the node itself in the world, as 3x3 matrices in rows, and the scale of its parent: its x, y and z are in the parent's space.
+        std::array<double, 9> m_parentTurn = {1, 0, 0, 0, 1, 0, 0, 0, 1};
+        std::array<double, 3> m_parentScale = {1, 1, 1};
+        std::array<double, 9> m_turn = {1, 0, 0, 0, 1, 0, 0, 0, 1};
     };
 
     // What a Camera3D sees, as eight corners in the world: the four of its near plane and then the four of a plane in front of it that stands for the far end, each going round the plane.
@@ -123,7 +130,7 @@ namespace fried::editor
             Closed
         };
 
-        static constexpr int s_protocol = 8;
+        static constexpr int s_protocol = 9;
 
         // Starts waiting on a loopback port, which the player is told to connect to.
         bool listen(std::string *error);

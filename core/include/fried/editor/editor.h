@@ -5,6 +5,7 @@
 #include "fried/editor/command_stack.h"
 #include "fried/editor/editor_state.h"
 #include "fried/editor/gizmo.h"
+#include "fried/editor/gizmo3d.h"
 #include "fried/editor/game_runner.h"
 #include "fried/editor/game_session.h"
 #include "fried/editor/log_tail.h"
@@ -409,6 +410,9 @@ namespace fried::editor
         void setSnapHeld(bool isHeld) { m_isSnapHeld = isHeld; }
 
         GizmoMode gizmoMode() const { return m_gizmoMode; }
+        // Whether the 3D gizmo stands at the object's origin, or in the middle of its mesh.
+        bool isGizmoAtPivot() const { return m_isGizmoAtPivot; }
+        void setGizmoAtPivot(bool isAtPivot);
         void setGizmoMode(GizmoMode mode);
 
         // The size in pixels of the area the backend shows the frame in. The player draws frames of that size, so nothing is scaled and no pixel is drawn that is not seen. A change is sent once it has held still for a moment, so dragging a panel's edge does not resize the player on every step.
@@ -539,7 +543,9 @@ namespace fried::editor
         DrawList overlay3D() const;
         std::optional<std::string> hit3D(double frameX, double frameY) const;
         const ObjectBounds3D *bounds3DOf(const std::string &id) const;
-        std::vector<AxisHandle> handles3D() const;
+        std::vector<Gizmo3DShape> gizmoShapes() const;
+        Transform3DValues transform3DOf(const std::string &id) const;
+        std::map<std::string, double> snapped3D(std::map<std::string, double> fields) const;
         void projectChanged();
         void showFailure(const std::string &title, const std::string &message, const std::vector<fried::core::OutputLine> *lines);
         void documentChanged(const DocumentChange &change);
@@ -630,6 +636,7 @@ namespace fried::editor
         Frame m_frame;
         unsigned long m_frameSerial = 0;
         GizmoMode m_gizmoMode = GizmoMode::Move;
+        bool m_isGizmoAtPivot = false;
         GridSettings m_grid;
         bool m_isSnapHeld = false;
 
@@ -691,8 +698,7 @@ namespace fried::editor
             double m_lastFrameY = 0;
             bool m_hasMoved = false;
             std::optional<GizmoDrag> m_handle;
-            std::optional<AxisHandle> m_axisHandle;
-            double m_startValue = 0;
+            std::optional<Gizmo3DDrag> m_handle3D;
         } m_drag;
 
         struct ModalState

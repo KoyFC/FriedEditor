@@ -22,6 +22,12 @@
 
 namespace fried::editor
 {
+    namespace
+    {
+        // How far a position snaps in a 3D scene, in its units.
+        constexpr double s_snapStep3D = 0.25;
+    }
+
     using Json = nlohmann::json;
     namespace fs = std::filesystem;
 
@@ -223,6 +229,8 @@ namespace fried::editor
         }
         m_viewport.setFrameSize(s_frameWidth, s_frameHeight);
         m_viewport.setCamera(s_frameWidth / 2.0, s_frameHeight / 2.0, 1.0);
+        Json isAtPivot = EditorState::projectValue(m_project.directory(), "gizmoPivot");
+        m_isGizmoAtPivot = isAtPivot.is_boolean() && isAtPivot.get<bool>();
         Json grid = EditorState::projectValue(m_project.directory(), "grid");
         if (grid.is_object())
         {
@@ -1432,21 +1440,53 @@ namespace fried::editor
                 edge(corner, 4 + corner);
             }
         }
-        DrawList arrows = Gizmo3D::draw(handles3D());
-        list.insert(list.end(), arrows.begin(), arrows.end());
+        std::optional<Handle3D> active;
+        if (m_drag.m_kind == Drag::Kind::Handle3D && m_drag.m_handle3D)
+        {
+            active = m_drag.m_handle3D->handle();
+        }
+        DrawList handles = Gizmo3D::draw(gizmoShapes(), active);
+        list.insert(list.end(), handles.begin(), handles.end());
         return list;
     }
 
-    std::vector<AxisHandle> Editor::handles3D() const
+    std::vector<Gizmo3DShape> Editor::gizmoShapes() const
     {
         if (m_selected && !isLocked(*m_selected))
         {
             if (const ObjectBounds3D *box = bounds3DOf(*m_selected))
             {
-                return Gizmo3D::handles(*box);
+                return Gizmo3D::shapes(m_frameView3D, Gizmo3DFrame::of(*box, m_isGizmoAtPivot), m_gizmoMode);
             }
         }
         return {};
+    }
+
+    std::map<std::string, double> Editor::snapped3D(std::map<std::string, double> fields) const
+    {
+        if (m_grid.m_isSnapping == m_isSnapHeld)
+        {
+            return fields;
+        }
+        for (auto &[name, value] : fields)
+        {
+            if (name == "x" || name == "y" || name == "z")
+            {
+                value = std::round(value / s_snapStep3D) * s_snapStep3D;
+            }
+            else if (name == "scaleX" || name == "scaleY" || name == "scaleZ")
+            {
+                value = std::round(std::round(value / m_grid.m_scaleStep) * m_grid.m_scaleStep * 1000) / 1000;
+            }
+        }
+        return fields;
+    }
+
+    void Editor::setGizmoAtPivot(bool isAtPivot)
+    {
+        m_isGizmoAtPivot = isAtPivot;
+        EditorState::setProjectValue(m_project.directory(), "gizmoPivot", isAtPivot);
+        changed();
     }
 
     bool Editor::save(std::string *error)
@@ -2724,6 +2764,19 @@ namespace fried::editor
         changed();
     }
 
+    Transform3DValues Editor::transform3DOf(const std::string &id) const
+    {
+        auto number = [&](const char *field, double fallback) {
+            std::optional<Json> value = m_document.componentField(id, transformRef(), field);
+            return value && value->is_number() ? value->get<double>() : fallback;
+        };
+        Transform3DValues values;
+        values.m_position = {number("x", 0), number("y", 0), number("z", 0)};
+        values.m_rotation = {number("rotationX", 0), number("rotationY", 0), number("rotationZ", 0)};
+        values.m_scale = {number("scaleX", 1), number("scaleY", 1), number("scaleZ", 1)};
+        return values;
+    }
+
     TransformValues Editor::transformOf(const std::string &id) const
     {
         auto number = [&](const char *field, double fallback) {
@@ -3270,13 +3323,11 @@ namespace fried::editor
         }
         if (m_viewMode == ViewMode::ThreeD)
         {
-            if (auto handle = Gizmo3D::hit(handles3D(), frameX, frameY))
+            if (auto handle = Gizmo3D::hit(gizmoShapes(), frameX, frameY))
             {
-                std::optional<Json> value = m_document.componentField(*m_selected, transformRef(), Gizmo3D::fieldOf(handle->m_axis));
                 m_drag.m_kind = Drag::Kind::Handle3D;
                 m_drag.m_id = *m_selected;
-                m_drag.m_axisHandle = *handle;
-                m_drag.m_startValue = value && value->is_number() ? value->get<double>() : 0.0;
+                m_drag.m_handle3D.emplace(*handle, m_frameView3D, Gizmo3DFrame::of(*bounds3DOf(*m_selected), m_isGizmoAtPivot), transform3DOf(*m_selected), frameX, frameY);
                 return;
             }
             select(hit3D(frameX, frameY));
@@ -3366,7 +3417,7 @@ namespace fried::editor
         }
         if (m_viewMode == ViewMode::ThreeD)
         {
-            if (Gizmo3D::hit(handles3D(), frameX, frameY))
+            if (Gizmo3D::hit(gizmoShapes(), frameX, frameY))
             {
                 target.m_kind = PointerTarget::Kind::Handle;
                 target.m_handle = GizmoHandle::Kind::MoveXY;
@@ -3585,10 +3636,13 @@ namespace fried::editor
         }
         else if (m_drag.m_kind == Drag::Kind::Handle3D)
         {
-            double moved = Gizmo3D::delta(*m_drag.m_axisHandle, m_drag.m_startFrameX, m_drag.m_startFrameY, frameX, frameY);
-            double value = std::round((m_drag.m_startValue + moved) * 100) / 100;
-            setTransformFields(m_drag.m_id, {{Gizmo3D::fieldOf(m_drag.m_axisHandle->m_axis), value}}, m_drag.m_hasMoved);
-            m_drag.m_hasMoved = true;
+            bool isSnapping = m_grid.m_isSnapping != m_isSnapHeld;
+            std::map<std::string, double> fields = snapped3D(m_drag.m_handle3D->update(m_frameView3D, frameX, frameY, isSnapping ? m_grid.m_rotationStep : 0.0));
+            if (!fields.empty())
+            {
+                setTransformFields(m_drag.m_id, fields, m_drag.m_hasMoved);
+                m_drag.m_hasMoved = true;
+            }
         }
         else if (m_drag.m_kind == Drag::Kind::Handle)
         {

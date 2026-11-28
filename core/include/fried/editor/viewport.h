@@ -31,6 +31,9 @@ namespace fried::editor
         double m_y2 = 0;
         double m_x3 = 0;
         double m_y3 = 0;
+
+        // How thick a line is, in pixels of the screen.
+        double m_thickness = 1.5;
     };
 
     using DrawList = std::vector<DrawCommand>;

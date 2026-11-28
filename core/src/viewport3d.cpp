@@ -137,6 +137,41 @@ namespace fried::editor
         return std::make_pair(m_frameWidth / 2.0 + viewX * focalLength / depth, m_frameHeight / 2.0 - viewY * focalLength / depth);
     }
 
+    void Viewport3D::ray(double frameX, double frameY, double *origin, double *direction) const
+    {
+        double forward[3], right[3], up[3];
+        axes(forward, right, up);
+        double focalLength = (m_frameHeight / 2.0) / std::tan(m_fieldOfView * s_degrees / 2.0);
+        double sideways = (frameX - m_frameWidth / 2.0) / focalLength;
+        double upwards = -(frameY - m_frameHeight / 2.0) / focalLength;
+        double length = 0;
+        for (int axis = 0; axis < 3; ++axis)
+        {
+            direction[axis] = forward[axis] + right[axis] * sideways + up[axis] * upwards;
+            length += direction[axis] * direction[axis];
+        }
+        length = std::sqrt(length);
+        origin[0] = x();
+        origin[1] = y();
+        origin[2] = z();
+        for (int axis = 0; axis < 3; ++axis)
+        {
+            direction[axis] /= length;
+        }
+    }
+
+    double Viewport3D::unitsPerPixel(double px, double py, double pz) const
+    {
+        double forward[3], right[3], up[3];
+        axes(forward, right, up);
+        double depth = forward[0] * (px - x()) + forward[1] * (py - y()) + forward[2] * (pz - z());
+        if (depth < s_near)
+        {
+            return 0;
+        }
+        return 2.0 * depth * std::tan(m_fieldOfView * s_degrees / 2.0) / m_frameHeight;
+    }
+
     void Viewport3D::addLine(DrawList &list, double ax, double ay, double az, double bx, double by, double bz, unsigned int color) const
     {
         double forward[3], right[3], up[3];

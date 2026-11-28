@@ -368,11 +368,6 @@ namespace editor_ui
         for (const Mode &mode : {Mode{"move", Icon::ToolMove, "Move", Shortcut::MoveTool, GizmoMode::Move}, Mode{"rotate", Icon::ToolRotate, "Rotate", Shortcut::RotateTool, GizmoMode::Rotate},
                                  Mode{"scale", Icon::ToolScale, "Scale", Shortcut::ScaleTool, GizmoMode::Scale}})
         {
-            bool isDisabled = !is2D && mode.m_mode != GizmoMode::Move;
-            if (isDisabled)
-            {
-                ImGui::BeginDisabled();
-            }
             if (!isFirst)
             {
                 ImGui::SameLine();
@@ -382,9 +377,28 @@ namespace editor_ui
             {
                 m_editor.setGizmoMode(mode.m_mode);
             }
-            if (isDisabled)
+        }
+
+        if (!is2D)
+        {
+            ImGui::SameLine(0, scaled(2));
+            bool isAtPivot = m_editor.isGizmoAtPivot();
+            if (isAtPivot)
             {
-                ImGui::EndDisabled();
+                ImGui::PushStyleColor(ImGuiCol_Button, palette::accent);
+                ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1, 1, 1, 1));
+            }
+            if (ImGui::Button(isAtPivot ? "Pivot" : "Center"))
+            {
+                m_editor.setGizmoAtPivot(!isAtPivot);
+            }
+            if (ImGui::IsItemHovered())
+            {
+                ImGui::SetTooltip("%s", isAtPivot ? "The gizmo is at the object's origin. Click to put it in the middle of its mesh" : "The gizmo is in the middle of the object's mesh. Click to put it at its origin");
+            }
+            if (isAtPivot)
+            {
+                ImGui::PopStyleColor(2);
             }
         }
 
@@ -1154,7 +1168,7 @@ namespace editor_ui
             switch (command.m_kind)
             {
             case DrawCommand::Kind::Line:
-                draw->AddLine(from, ImVec2(from.x + size.x, from.y + size.y), color, 1.5f);
+                draw->AddLine(from, ImVec2(from.x + size.x, from.y + size.y), color, (float)command.m_thickness);
                 break;
             case DrawCommand::Kind::FilledRect:
                 draw->AddRectFilled(from, ImVec2(from.x + size.x, from.y + size.y), color, 2.0f);

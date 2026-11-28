@@ -200,10 +200,21 @@ namespace fried::editor
                 box.m_worldX = entry.value("worldX", 0.0);
                 box.m_worldY = entry.value("worldY", 0.0);
                 box.m_worldZ = entry.value("worldZ", 0.0);
-                for (const auto &axis : listOf(entry, "axes"))
-                {
-                    box.m_axes.emplace_back(axis.value("x", 0.0), axis.value("y", 0.0));
-                }
+                box.m_centerX = entry.value("centerX", box.m_worldX);
+                box.m_centerY = entry.value("centerY", box.m_worldY);
+                box.m_centerZ = entry.value("centerZ", box.m_worldZ);
+                auto numbers = [&entry](const char *name, double *out, size_t count) {
+                    if (entry.contains(name) && entry[name].is_array() && entry[name].size() == count)
+                    {
+                        for (size_t i = 0; i < count; ++i)
+                        {
+                            out[i] = entry[name][i].is_number() ? entry[name][i].get<double>() : out[i];
+                        }
+                    }
+                };
+                numbers("parentTurn", box.m_parentTurn.data(), 9);
+                numbers("parentScale", box.m_parentScale.data(), 3);
+                numbers("turn", box.m_turn.data(), 9);
                 frame.m_bounds3D.push_back(std::move(box));
             }
             for (const auto &entry : listOf(header, "frusta"))

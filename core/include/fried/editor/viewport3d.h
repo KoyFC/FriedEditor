@@ -51,10 +51,18 @@ namespace fried::editor
         // A line between two points of the world, cut where it passes behind the camera, or nothing when all of it does.
         void addLine(DrawList &list, double ax, double ay, double az, double bx, double by, double bz, unsigned int color) const;
 
+        // The ray from the camera through a point of the frame, the direction a unit vector.
+        void ray(double frameX, double frameY, double *origin, double *direction) const;
+
+        // How far apart, in the world, two pixels of the frame are at the distance of a point, or 0 when it is behind the camera. What keeps a gizmo as large on the frame wherever it is.
+        double unitsPerPixel(double x, double y, double z) const;
+
+        // The unit vectors of the camera in the world: where it looks, its right and its up.
+        void axes(double *forward, double *right, double *up) const;
+
         static constexpr double s_near = 0.1;
 
     private:
-        void axes(double *forward, double *right, double *up) const;
 
         int m_frameWidth = 1;
         int m_frameHeight = 1;
