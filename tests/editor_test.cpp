@@ -919,3 +919,26 @@ TEST_CASE("save scene as writes a new file, edits it and leaves the old one as i
     CHECK_FALSE(editor.saveSceneAs("a/b", &error));
     std::filesystem::remove(target);
 }
+
+TEST_CASE("a console with two screens has a bottom screen to frame, and the choice of screens is kept in the editor" * doctest::skip(std::getenv("FRIED_ENGINE") == nullptr))
+{
+    std::string engine = std::getenv("FRIED_ENGINE");
+    Editor editor;
+    std::string error;
+    REQUIRE(editor.open(engine + "/sandbox", engine, &error));
+    pumpUntil(editor, [&] { return editor.status() == Editor::Status::Ready; });
+
+    CHECK_FALSE(editor.hasTwoScreens());
+    CHECK_FALSE(editor.bottomScreenSize().has_value());
+    editor.setPlatform(Platform::Nintendo3ds);
+    CHECK(editor.hasTwoScreens());
+    REQUIRE(editor.bottomScreenSize().has_value());
+    CHECK(*editor.bottomScreenSize() == std::make_pair(320, 240));
+    editor.setPlatform(Platform::NintendoDs);
+    CHECK(*editor.bottomScreenSize() == std::make_pair(256, 192));
+
+    CHECK(editor.screenView() == Editor::ScreenView::Both);
+    editor.setScreenView(Editor::ScreenView::Bottom);
+    CHECK(editor.screenView() == Editor::ScreenView::Bottom);
+    CHECK_FALSE(editor.overlay().empty());
+}

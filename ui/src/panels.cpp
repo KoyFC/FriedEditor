@@ -537,8 +537,32 @@ namespace editor_ui
         }
 
         float platformWidth = scaled(150);
+        float screensWidth = m_editor.hasTwoScreens() ? scaled(110) : 0.0f;
+        float screensGap = m_editor.hasTwoScreens() ? ImGui::GetStyle().ItemSpacing.x : 0.0f;
         ImGui::SameLine();
-        ImGui::SetCursorPosX(ImGui::GetWindowWidth() - platformWidth - ImGui::GetStyle().WindowPadding.x);
+        ImGui::SetCursorPosX(ImGui::GetWindowWidth() - platformWidth - screensWidth - screensGap - ImGui::GetStyle().WindowPadding.x);
+        if (m_editor.hasTwoScreens())
+        {
+            static const char *const s_screenNames[] = {"Both screens", "Top screen", "Bottom screen"};
+            int current = (int)m_editor.screenView();
+            ImGui::SetNextItemWidth(screensWidth);
+            if (ImGui::BeginCombo("##screens", s_screenNames[current]))
+            {
+                for (int index = 0; index < 3; ++index)
+                {
+                    if (ImGui::Selectable(s_screenNames[index], index == current))
+                    {
+                        m_editor.setScreenView((Editor::ScreenView)index);
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            if (ImGui::IsItemHovered())
+            {
+                ImGui::SetTooltip("Which screens of the console the Scene view frames what the game shows of. The bottom one is framed in blue, around the first camera set to Bottom.");
+            }
+            ImGui::SameLine();
+        }
         ImGui::SetNextItemWidth(platformWidth);
         // The game draws at the screen size of the platform it was started with, so the platform is chosen before it runs.
         ImGui::BeginDisabled(m_editor.isPlaying());

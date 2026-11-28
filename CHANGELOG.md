@@ -19,6 +19,7 @@ All notable changes to Fried Editor are written here, newest version first.
 
 - 3D gizmos for Move, Rotate and Scale, with a plane square and a center handle for Move, rings for Rotate and a center handle for Scale, a Pivot or Center button for where they stand and the handle being dragged shown in yellow.
 - G, R and S work in the 3D view, X, Y and Z hold the change to an axis and Shift with one holds it to the other axes, in 2D as well.
+- A Both screens, Top screen or Bottom screen choice in the toolbar for the DS and the 3DS, which frames the area of the bottom screen's camera in the Scene view next to the top screen's, and is remembered per project.
 
 ### Changed
 - The 3D gizmos are as large on the screen at any distance and angle, are measured in the world with the pointer as a ray, and stand in the middle of the object's mesh by default.

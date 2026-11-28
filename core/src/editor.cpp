@@ -24,6 +24,9 @@ namespace fried::editor
 {
     namespace
     {
+        // The frame of the bottom screen's camera, which is told from the top screen's white by its color.
+        constexpr unsigned int s_bottomFrame = 0xa040d0ff;
+
         // How far a position snaps in a 3D scene, in its units.
         constexpr double s_snapStep3D = 0.25;
     }
@@ -229,6 +232,11 @@ namespace fried::editor
         }
         m_viewport.setFrameSize(s_frameWidth, s_frameHeight);
         m_viewport.setCamera(s_frameWidth / 2.0, s_frameHeight / 2.0, 1.0);
+        Json screens = EditorState::projectValue(m_project.directory(), "screens");
+        if (screens.is_string())
+        {
+            m_screenView = screens.get<std::string>() == "top" ? ScreenView::Top : (screens.get<std::string>() == "bottom" ? ScreenView::Bottom : ScreenView::Both);
+        }
         Json isAtPivot = EditorState::projectValue(m_project.directory(), "gizmoPivot");
         m_isGizmoAtPivot = isAtPivot.is_boolean() && isAtPivot.get<bool>();
         Json grid = EditorState::projectValue(m_project.directory(), "grid");
@@ -1480,6 +1488,27 @@ namespace fried::editor
             }
         }
         return fields;
+    }
+
+    void Editor::setScreenView(ScreenView view)
+    {
+        m_screenView = view;
+        EditorState::setProjectValue(m_project.directory(), "screens", view == ScreenView::Top ? "top" : (view == ScreenView::Bottom ? "bottom" : "both"));
+        m_needsRender = true;
+        changed();
+    }
+
+    std::optional<std::pair<int, int>> Editor::bottomScreenSize() const
+    {
+        if (m_platform == Platform::Nintendo3ds)
+        {
+            return std::make_pair(320, 240);
+        }
+        if (m_platform == Platform::NintendoDs)
+        {
+            return std::make_pair(256, 192);
+        }
+        return std::nullopt;
     }
 
     void Editor::setGizmoAtPivot(bool isAtPivot)
@@ -3106,6 +3135,45 @@ namespace fried::editor
         return {};
     }
 
+    // The area the first camera set to the bottom screen shows, in the colors of the second screen. Without one the world is not drawn there, and there is nothing to frame.
+    DrawList Editor::bottomScreenFrame() const
+    {
+        std::optional<std::pair<int, int>> size = bottomScreenSize();
+        if (!size)
+        {
+            return {};
+        }
+        for (const std::string &id : m_document.nodeIds())
+        {
+            for (const ComponentRef &component : m_document.componentsOf(id))
+            {
+                if (component.m_type != "Camera")
+                {
+                    continue;
+                }
+                std::optional<Json> screen = m_document.componentField(id, component, "screen");
+                if (!screen || !screen->is_string() || screen->get<std::string>() != "Bottom")
+                {
+                    continue;
+                }
+                std::optional<Json> zoomField = m_document.componentField(id, component, "zoom");
+                double zoom = zoomField && zoomField->is_number() && zoomField->get<double>() > 0 ? zoomField->get<double>() : 1.0;
+                double centerX = size->first / 2.0;
+                double centerY = size->second / 2.0;
+                if (const ObjectBounds *box = boundsOf(id))
+                {
+                    centerX = box->m_x + box->m_width / 2;
+                    centerY = box->m_y + box->m_height / 2;
+                }
+                double width = size->first / zoom;
+                double height = size->second / zoom;
+                return {{DrawCommand::Kind::Rect, m_frameView.worldToFrameX(centerX - width / 2), m_frameView.worldToFrameY(centerY - height / 2), width * m_frameView.zoom(),
+                         height * m_frameView.zoom(), s_bottomFrame}};
+            }
+        }
+        return {};
+    }
+
     double Editor::gameCameraZoom() const
     {
         auto id = m_document.cameraId();
@@ -3143,8 +3211,14 @@ namespace fried::editor
         }
         double zoom = gameCameraZoom();
         DrawList list = m_grid.m_isShown ? m_frameView.grid(m_grid.m_step) : DrawList();
-        DrawList scene = m_frameView.overlay(m_frame.m_bounds, m_selected, gameCamera, (int)std::lround(logical.first / zoom), (int)std::lround(logical.second / zoom));
+        bool isTopShown = !hasTwoScreens() || m_screenView != ScreenView::Bottom;
+        DrawList scene = m_frameView.overlay(m_frame.m_bounds, m_selected, gameCamera, isTopShown ? (int)std::lround(logical.first / zoom) : 0, (int)std::lround(logical.second / zoom));
         list.insert(list.end(), scene.begin(), scene.end());
+        if (hasTwoScreens() && m_screenView != ScreenView::Top)
+        {
+            DrawList bottom = bottomScreenFrame();
+            list.insert(list.end(), bottom.begin(), bottom.end());
+        }
         DrawList handles = Gizmo::draw(handlesFor(m_frameView));
         list.insert(list.end(), handles.begin(), handles.end());
         DrawList anchors = anchorOverlay();

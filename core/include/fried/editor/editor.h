@@ -283,6 +283,20 @@ namespace fried::editor
         Platform platform() const { return m_platform; }
         void setPlatform(Platform platform);
 
+        // Which screens of a console with two the Scene view shows the game's frame of: both, or one.
+        enum class ScreenView
+        {
+            Both,
+            Top,
+            Bottom
+        };
+        ScreenView screenView() const { return m_screenView; }
+        void setScreenView(ScreenView view);
+        // Whether the previewed platform has two screens, the DS and the 3DS.
+        bool hasTwoScreens() const { return m_platform == Platform::NintendoDs || m_platform == Platform::Nintendo3ds; }
+        // The size of the bottom screen of the previewed platform, or nothing when it has one.
+        std::optional<std::pair<int, int>> bottomScreenSize() const;
+
         const std::optional<std::string> &selected() const { return m_selected; }
         void select(const std::optional<std::string> &id);
 
@@ -560,6 +574,7 @@ namespace fried::editor
         std::map<std::string, double> dragFields(const std::string &id, std::map<std::string, double> fields);
         std::vector<GizmoHandle> currentHandles() const;
         double gameCameraZoom() const;
+        DrawList bottomScreenFrame() const;
         void execute(std::unique_ptr<Command> command, bool merge);
         void setTransformFields(const std::string &id, const std::map<std::string, double> &fields, bool merge);
         nlohmann::json newObject(const std::string &transformType, const std::string &component) const;
@@ -637,6 +652,7 @@ namespace fried::editor
         unsigned long m_frameSerial = 0;
         GizmoMode m_gizmoMode = GizmoMode::Move;
         bool m_isGizmoAtPivot = false;
+        ScreenView m_screenView = ScreenView::Both;
         GridSettings m_grid;
         bool m_isSnapHeld = false;
 
