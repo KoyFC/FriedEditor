@@ -97,3 +97,35 @@ TEST_CASE("a player is stale when a source is newer than it, and a project with 
     CHECK(isPlayerStale(engine, project, machine));
     fs::remove_all(root);
 }
+
+TEST_CASE("generated output under a build folder does not make a player stale, and a configured tree is not configured again")
+{
+    fs::path root = fs::temp_directory_path() / "fried-stale-build-test";
+    fs::remove_all(root);
+    fs::create_directories(root / "engine" / "src");
+    fs::create_directories(root / "engine" / "editor" / "project-player");
+    fs::create_directories(root / "engine" / "editor" / "player" / "build" / "cpp");
+    fs::create_directories(root / "project" / "src");
+    fs::create_directories(root / "project" / "build" / "editor-player");
+    std::string engine = (root / "engine").string(), project = (root / "project").string();
+    std::ofstream(root / "project" / "editor.hxml") << "x";
+    std::ofstream(root / "engine" / "src" / "a.hx") << "x";
+    std::ofstream(root / "project" / "build" / "editor-player" / "fried_project_editor_player") << "x";
+    auto built = fs::last_write_time(root / "engine" / "src" / "a.hx") + std::chrono::seconds(10);
+    fs::last_write_time(root / "project" / "build" / "editor-player" / "fried_project_editor_player", built);
+
+    std::ofstream(root / "engine" / "editor" / "player" / "build" / "cpp" / "Generated.cpp") << "x";
+    fs::last_write_time(root / "engine" / "editor" / "player" / "build" / "cpp" / "Generated.cpp", built + std::chrono::seconds(20));
+    fried::core::Toolchains machine = linuxMachine();
+    CHECK_FALSE(fried::editor::isPlayerStale(engine, project, machine));
+
+    std::string error;
+    auto fresh = fried::editor::PlayerBuilder::projectSteps(engine, project, "log", machine, &error);
+    REQUIRE(fresh.size() == 3);
+
+    std::ofstream(root / "project" / "build" / "editor-player" / "CMakeCache.txt") << "x";
+    std::ofstream(root / "project" / "build" / "editor-player" / "build.ninja") << "x";
+    auto configured = fried::editor::PlayerBuilder::projectSteps(engine, project, "log", machine, &error);
+    CHECK(configured.size() == 2);
+    fs::remove_all(root);
+}

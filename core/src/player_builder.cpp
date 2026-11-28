@@ -10,10 +10,19 @@ namespace fried::editor
 {
     namespace
     {
+        // A configured tree regenerates itself on the build when a CMakeLists.txt or a configure dependency changed, so configuring it again only costs time.
+        bool isConfigured(const std::string &buildTree)
+        {
+            std::error_code ignored;
+            return fs::exists(buildTree + "/CMakeCache.txt", ignored) &&
+                   (fs::exists(buildTree + "/build.ninja", ignored) || fs::exists(buildTree + "/Makefile", ignored) || fs::exists(buildTree + "/fried_project_editor_player.sln", ignored) ||
+                    fs::exists(buildTree + "/fried_editor_player.sln", ignored));
+        }
+
         // The Haxe compile in its folder, then the CMake steps this machine builds with, which run with the same PATH.
         std::vector<SubprocessOptions> haxeThenCmake(const std::vector<std::string> &haxe, const std::string &haxeDirectory,
                                                      const std::vector<fried::core::BuildStep> &cmake, const std::string &cmakeDirectory,
-                                                     const std::string &logFile, const fried::core::Toolchains &toolchains, std::string *error)
+                                                     const std::string &buildTree, const std::string &logFile, const fried::core::Toolchains &toolchains, std::string *error)
         {
             if (cmake.empty())
             {
@@ -26,7 +35,12 @@ namespace fried::editor
             }
 
             std::vector<SubprocessOptions> steps = {{haxe, cmake.front().m_environment, haxeDirectory, logFile}};
-            for (SubprocessOptions &step : fried::core::subprocessSteps(cmake, cmakeDirectory))
+            std::vector<fried::core::BuildStep> wanted = cmake;
+            if (isConfigured(buildTree))
+            {
+                wanted.erase(wanted.begin());
+            }
+            for (SubprocessOptions &step : fried::core::subprocessSteps(wanted, cmakeDirectory))
             {
                 step.m_logFile = logFile;
                 steps.push_back(step);
@@ -47,7 +61,7 @@ namespace fried::editor
     {
         std::string playerDirectory = enginePath + "/editor/player";
         std::vector<fried::core::BuildStep> cmake = fried::core::Build::cmakeSteps(playerDirectory, playerDirectory + "/build", fried::core::BuildType::Release, {}, toolchains, error);
-        return haxeThenCmake({"haxe", "build.hxml"}, playerDirectory, cmake, playerDirectory, logFile, toolchains, error);
+        return haxeThenCmake({"haxe", "build.hxml"}, playerDirectory, cmake, playerDirectory, playerDirectory + "/build", logFile, toolchains, error);
     }
 
     std::vector<SubprocessOptions> PlayerBuilder::projectSteps(const std::string &enginePath, const std::string &projectDirectory, const std::string &logFile,
@@ -55,7 +69,7 @@ namespace fried::editor
     {
         std::vector<fried::core::BuildStep> cmake = fried::core::Build::cmakeSteps(enginePath + "/editor/project-player", projectDirectory + "/build/editor-player",
                                                                                    fried::core::BuildType::Release, {"-DFRIED_PROJECT_DIR=" + projectDirectory}, toolchains, error);
-        return haxeThenCmake({"haxe", "editor.hxml"}, projectDirectory, cmake, projectDirectory, logFile, toolchains, error);
+        return haxeThenCmake({"haxe", "editor.hxml"}, projectDirectory, cmake, projectDirectory, projectDirectory + "/build/editor-player", logFile, toolchains, error);
     }
 
     PlayerBuilder::PlayerBuilder(std::vector<SubprocessOptions> steps)
@@ -108,6 +122,13 @@ namespace fried::editor
             std::error_code ignored;
             for (fs::recursive_directory_iterator it(directory, ignored), end; it != end; it.increment(ignored))
             {
+                // Generated output and history are not sources: a build rewrites them, which would make every player look out of date.
+                std::string name = it->path().filename().string();
+                if (it->is_directory(ignored) && (name == "build" || name == ".git"))
+                {
+                    it.disable_recursion_pending();
+                    continue;
+                }
                 std::string extension = it->path().extension().string();
                 if (it->is_regular_file(ignored) && (extension == ".hx" || extension == ".hxml" || extension == ".cpp" || extension == ".h" || extension == ".cmake" || it->path().filename() == "CMakeLists.txt"))
                 {
@@ -131,15 +152,15 @@ namespace fried::editor
         newest = newestSource(enginePath + "/src", newest);
         newest = newestSource(enginePath + "/native", newest);
         newest = newestSource(enginePath + "/cmake", newest);
-        newest = newestSource(enginePath + "/editor", newest);
         if (hasProjectPlayer(projectDirectory))
         {
+            newest = newestSource(enginePath + "/editor/project-player", newest);
             newest = newestSource(projectDirectory + "/src", newest);
             newest = std::max(newest, fs::last_write_time(projectDirectory + "/editor.hxml", ignored));
         }
         else
         {
-            newest = newestSource(enginePath + "/editor/player", newest);
+            newest = newestSource(enginePath + "/editor", newest);
         }
         return newest > built;
     }
