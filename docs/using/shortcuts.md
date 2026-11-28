@@ -19,7 +19,7 @@ A shortcut with a panel under Where works only while that panel has the keyboard
 | F10 | Next frame, while paused | also while the game has the keyboard |
 | F8 | Stop | also while the game has the keyboard |
 | Ctrl+A | Create New Object under the selected object | |
-| W, E, T | Move, Rotate and Scale tools | |
+| Q, W, E | Move, Rotate and Scale tools | |
 | F | Frame the selected object | |
 | Delete | Delete the selected object | Hierarchy, Scene |
 | Ctrl+D | Duplicate the selected object | Hierarchy, Scene |
@@ -29,14 +29,15 @@ A shortcut with a panel under Where works only while that panel has the keyboard
 | Delete | Delete the chosen file, after asking | Assets |
 | Ctrl+D | Duplicate the chosen file | Assets |
 | F2 | Rename the chosen file | Assets |
-| G, R, S | Move, rotate or scale by following the pointer | Scene in 2D, pointer over it |
-| X, Y | Hold that move or scale to one axis | during G, R, S |
+| G, R, S | Move, rotate or scale by following the pointer | Scene, pointer over it |
+| X, Y, Z | Hold that move, rotation or scale to one axis (Z in 3D) | during G, R, S |
+| Shift+X, Shift+Y, Shift+Z | Hold it to the other axes, which are the other two in 3D | during G, R, S |
 | Enter or left click, Escape or right click | Keep or cancel the G, R, S change | during G, R, S |
-| Ctrl while dragging | Do the opposite of the snap button | Scene in 2D |
+| Ctrl while dragging | Do the opposite of the snap button | Scene |
 | Right button with W, A, S, D, E, Q | Fly the camera, Shift faster | Scene in 3D |
 | Escape | Give the keyboard back to the editor | Game |
 | Shift+Escape | The game's own Escape | Game |
 | F2, Delete | Rename or delete the chosen map, action or binding | Input Map |
 | Ctrl+Plus, Ctrl+Minus | Interface scale | |
 
-The tools use T for Scale because R and S are the Scene view's rotate and scale that follow the pointer.
+The tools use Q, W and E, as in Unity, so that G, R and S are free for the Scene view's move, rotate and scale that follow the pointer, as in Blender. While the right button is held in 3D, W, A, S, D, E and Q fly the camera instead.

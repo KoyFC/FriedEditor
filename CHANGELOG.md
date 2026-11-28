@@ -17,9 +17,17 @@ All notable changes to Fried Editor are written here, newest version first.
 - A Hide unused settings checkbox in the inspector hides the greyed settings of every object instead of showing them greyed. Components left out of a platform stay shown.
 - The inspector warns about components left out of a platform's build by the modules, and greys the ones a platform shown does not use. Add Component lists the ones no platform uses, and cannot add them.
 
+- 3D gizmos for Move, Rotate and Scale, with a plane square and a center handle for Move, rings for Rotate and a center handle for Scale, a Pivot or Center button for where they stand and the handle being dragged shown in yellow.
+- G, R and S work in the 3D view, X, Y and Z hold the change to an axis and Shift with one holds it to the other axes, in 2D as well.
+
 ### Changed
+- The 3D gizmos are as large on the screen at any distance and angle, are measured in the world with the pointer as a ray, and stand in the middle of the object's mesh by default.
+- The Move, Rotate and Scale tools are Q, W and E, and T is free.
 - The settings of each platform are saved in `platforms.<platform>` of `project.fried`, and a project in the old layout is upgraded when it is saved.
-- The editor protocol is 8, which carries the modules of the engine, so the player has to be rebuilt.
+- The editor protocol is 9, which carries the modules of the engine and the world data of 3D objects, so the player has to be rebuilt.
+
+### Fixed
+- Opening a project no longer configures the editor player's CMake tree again when it is already configured, and the player is no longer taken for out of date by the engine's generated build output, which made it rebuild at nearly every start.
 
 ## v0.4.0 - 2026-11-28
 
