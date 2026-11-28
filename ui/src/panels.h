@@ -168,6 +168,8 @@ namespace editor_ui
         int m_gameLimit = 0;
         bool m_isStatsShown = false;
         bool m_isUnusedHidden = false;
+        int m_buildSelectAnchor = -1;
+        int m_buildSelectEnd = -1;
         bool m_isGameDrawn = false;
         bool m_isSceneDrawn = false;
         bool m_isTextureThePreview = false;

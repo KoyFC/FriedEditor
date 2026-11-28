@@ -552,6 +552,8 @@ namespace editor_ui
         fried::editor::BuildProgress progress = m_editor.buildProgress();
         if (!progress.m_isVisible)
         {
+            m_buildSelectAnchor = -1;
+            m_buildSelectEnd = -1;
             return;
         }
 
@@ -598,9 +600,41 @@ namespace editor_ui
                     for (int index = clipper.DisplayStart; index < clipper.DisplayEnd; ++index)
                     {
                         const fried::core::OutputLine &line = (*progress.m_lines)[index];
+                        bool isChosen = m_buildSelectAnchor >= 0 && index >= std::min(m_buildSelectAnchor, m_buildSelectEnd) && index <= std::max(m_buildSelectAnchor, m_buildSelectEnd);
                         ImGui::PushStyleColor(ImGuiCol_Text, lineColor(line.m_kind));
-                        ImGui::TextUnformatted(line.m_text.c_str());
+                        ImGui::PushID(index);
+                        ImGui::Selectable(line.m_text.empty() ? " " : line.m_text.c_str(), isChosen, ImGuiSelectableFlags_NoAutoClosePopups);
+                        ImGui::PopID();
                         ImGui::PopStyleColor();
+                        if (ImGui::IsItemActivated())
+                        {
+                            m_buildSelectAnchor = ImGui::GetIO().KeyShift && m_buildSelectAnchor >= 0 ? m_buildSelectAnchor : index;
+                            m_buildSelectEnd = index;
+                        }
+                        else if (ImGui::IsMouseDown(ImGuiMouseButton_Left) && m_buildSelectAnchor >= 0 && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem))
+                        {
+                            m_buildSelectEnd = index;
+                        }
+                    }
+                }
+                if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && ImGui::GetIO().KeyCtrl)
+                {
+                    int last = (int)progress.m_lines->size() - 1;
+                    if (ImGui::IsKeyPressed(ImGuiKey_A, false))
+                    {
+                        m_buildSelectAnchor = 0;
+                        m_buildSelectEnd = last;
+                    }
+                    if (ImGui::IsKeyPressed(ImGuiKey_C, false) && m_buildSelectAnchor >= 0)
+                    {
+                        std::string text;
+                        int from = std::max(0, std::min(m_buildSelectAnchor, m_buildSelectEnd));
+                        int to = std::min(last, std::max(m_buildSelectAnchor, m_buildSelectEnd));
+                        for (int index = from; index <= to; ++index)
+                        {
+                            text += (*progress.m_lines)[index].m_text + "\n";
+                        }
+                        ImGui::SetClipboardText(text.c_str());
                     }
                 }
             }
@@ -629,12 +663,14 @@ namespace editor_ui
             if (progress.m_lines != nullptr && !progress.m_lines->empty())
             {
                 ImGui::SameLine();
-                if (ImGui::Button("Copy Output"))
+                if (ImGui::Button(m_buildSelectAnchor >= 0 ? "Copy Selection" : "Copy Output"))
                 {
                     std::string text;
-                    for (const fried::core::OutputLine &line : *progress.m_lines)
+                    int from = m_buildSelectAnchor >= 0 ? std::min(m_buildSelectAnchor, m_buildSelectEnd) : 0;
+                    int to = m_buildSelectAnchor >= 0 ? std::max(m_buildSelectAnchor, m_buildSelectEnd) : (int)progress.m_lines->size() - 1;
+                    for (int index = std::max(0, from); index <= to && index < (int)progress.m_lines->size(); ++index)
                     {
-                        text += line.m_text + "\n";
+                        text += (*progress.m_lines)[index].m_text + "\n";
                     }
                     ImGui::SetClipboardText(text.c_str());
                 }

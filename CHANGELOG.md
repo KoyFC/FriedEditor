@@ -10,6 +10,7 @@ All notable changes to Fried Editor are written here, newest version first.
 ## vX.Y.Z
 
 ### Added
+- The output of the build window is selected by line with a click, shift-click or drag instead of moving the window, and Ctrl+C or Copy Selection copies it (Ctrl+A selects all).
 - Modules in Player Settings: the General page and each platform's page choose the backend of each module (such as `kinematic` or `box2d` for 2D physics), and the ones a platform cannot run are listed and refused.
 - The inspector greys the settings the platform shown does not use, such as a collider's `friction` or a body's `bullet` where 2D physics is the default one, and a line above the components lists the platforms. Their tooltip names the module and the platforms.
 - A warning icon beside a platform's name in Player Settings when it inherits a module backend it cannot run, which it replaces with the module's default. A warning icon also shows while hovering a hierarchy row whose object has components left out of some platform.
