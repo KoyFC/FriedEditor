@@ -148,6 +148,43 @@ TEST_CASE("the handles a mode shows are what a click picks")
     CHECK(hit->m_axis == 1);
 }
 
+TEST_CASE("of two plane squares over the same point the one nearer the camera is picked, in any order")
+{
+    auto square = [](int axis, double depth) {
+        Gizmo3DShape shape;
+        shape.m_handle = {Handle3D::Kind::MovePlane, axis};
+        shape.m_polygons.push_back({{100, 100}, {200, 100}, {200, 200}, {100, 200}});
+        shape.m_depth = depth;
+        return shape;
+    };
+    auto behind = square(0, 5);
+    auto front = square(2, -5);
+    auto hit = Gizmo3D::hit({behind, front}, 150, 150);
+    REQUIRE(hit.has_value());
+    CHECK(hit->m_axis == 2);
+    hit = Gizmo3D::hit({front, behind}, 150, 150);
+    REQUIRE(hit.has_value());
+    CHECK(hit->m_axis == 2);
+}
+
+TEST_CASE("the middle of a plane square picks it and not the arrows or squares at its edges")
+{
+    Gizmo3DFrame frame;
+    Viewport3D viewport = lookingAtTheOrigin(10, 30, 25);
+    double length = Gizmo3D::s_size * viewport.unitsPerPixel(0, 0, 0);
+    auto move = Gizmo3D::shapes(viewport, frame, GizmoMode::Move);
+    for (int normal = 0; normal < 3; ++normal)
+    {
+        const Vec3 &a = frame.m_parentAxes[(normal + 1) % 3];
+        const Vec3 &b = frame.m_parentAxes[(normal + 2) % 3];
+        double k = length * 0.2;
+        auto point = at(viewport, {a[0] * k + b[0] * k, a[1] * k + b[1] * k, a[2] * k + b[2] * k});
+        auto hit = Gizmo3D::hit(move, point.first, point.second);
+        REQUIRE(hit.has_value());
+        CHECK(hit->m_kind == Handle3D::Kind::MovePlane);
+    }
+}
+
 TEST_CASE("the middle of the mesh or the origin is where the gizmo stands, and the parent's turn and scale are its axes")
 {
     ObjectBounds3D bounds;

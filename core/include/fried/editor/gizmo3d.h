@@ -86,6 +86,8 @@ namespace fried::editor
         std::vector<Segment> m_segments;
         std::vector<std::vector<std::pair<double, double>>> m_polygons;
         std::vector<Marker> m_markers;
+        // How far the shape is behind the anchor along the view, which settles which of two shapes that cover the same point is picked.
+        double m_depth = 0;
     };
 
     // The handles of a mode on the selected Node3D. They are as large on the frame wherever the node is, and are made in the world and projected, so an axis that points at the camera is short, as it is.

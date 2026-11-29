@@ -16,7 +16,7 @@ namespace fried::editor
         constexpr unsigned int s_activeColor = 0xffffd24a;
         constexpr int s_ringSteps = 48;
         constexpr double s_axisTolerance = 7;
-        constexpr double s_planePenalty = 6;
+        constexpr double s_planeInside = 2.5;
         constexpr double s_markerBonus = 3;
         constexpr double s_axisThickness = 3.0;
         constexpr double s_ringThickness = 2.5;
@@ -285,6 +285,7 @@ namespace fried::editor
                 shape.m_handle = {Kind::MovePlane, normal};
                 shape.m_color = s_axisColors[normal];
                 shape.m_fill = withAlpha(s_axisColors[normal], 0x66);
+                shape.m_depth = dot(sub(corner(0.15, 0.15), anchor), forward);
                 shape.m_polygons.push_back(polygonOf({corner(0, 0), corner(0.3, 0), corner(0.3, 0.3), corner(0, 0.3)}));
                 if (shape.m_polygons.back().empty())
                 {
@@ -362,13 +363,15 @@ namespace fried::editor
     {
         std::optional<Handle3D> found;
         double nearest = std::numeric_limits<double>::max();
+        double nearestDepth = 0;
         for (const Gizmo3DShape &shape : shapes)
         {
             double distance = std::numeric_limits<double>::max();
             for (const Gizmo3DShape::Segment &segment : shape.m_segments)
             {
                 double toSegment = distanceToSegment(frameX, frameY, segment);
-                if (!segment.m_isFar && toSegment <= s_axisTolerance)
+                bool isPlane = shape.m_handle.m_kind == Handle3D::Kind::MovePlane;
+                if (!isPlane && !segment.m_isFar && toSegment <= s_axisTolerance)
                 {
                     distance = std::min(distance, toSegment);
                 }
@@ -385,12 +388,13 @@ namespace fried::editor
             {
                 if (isInside(frameX, frameY, polygon))
                 {
-                    distance = std::min(distance, shape.m_handle.m_kind == Handle3D::Kind::MovePlane ? s_planePenalty : 0.0);
+                    distance = std::min(distance, shape.m_handle.m_kind == Handle3D::Kind::MovePlane ? s_planeInside : 0.0);
                 }
             }
-            if (distance < nearest)
+            if (distance < nearest || (distance == nearest && distance < std::numeric_limits<double>::max() && shape.m_depth < nearestDepth))
             {
                 nearest = distance;
+                nearestDepth = shape.m_depth;
                 found = shape.m_handle;
             }
         }
