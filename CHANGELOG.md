@@ -35,7 +35,7 @@ All notable changes to Fried Editor are written here, newest version first.
 - The editor protocol is 9, which carries the modules of the engine and the world data of 3D objects, so the player has to be rebuilt.
 
 ### Fixed
-- In 3D, grabbing a Move plane square picks the one in front when two overlap on the screen, and no longer the one behind it or the arrow beside it.
+- In 3D, the Move plane squares stand on the side of the camera, and grabbing one picks the one in front when two overlap on the screen, and no longer the one behind it or the arrow beside it.
 - Opening a project no longer configures the editor player's CMake tree again when it is already configured, and the player is no longer taken for out of date by the engine's generated build output, which made it rebuild at nearly every start.
 
 ## v0.4.0 - 2026-11-28

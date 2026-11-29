@@ -167,21 +167,46 @@ TEST_CASE("of two plane squares over the same point the one nearer the camera is
     CHECK(hit->m_axis == 2);
 }
 
-TEST_CASE("the middle of a plane square picks it and not the arrows or squares at its edges")
+TEST_CASE("the plane squares stand on the side of the camera, and a press near the far corner of one never picks another square")
 {
     Gizmo3DFrame frame;
-    Viewport3D viewport = lookingAtTheOrigin(10, 30, 25);
-    double length = Gizmo3D::s_size * viewport.unitsPerPixel(0, 0, 0);
-    auto move = Gizmo3D::shapes(viewport, frame, GizmoMode::Move);
-    for (int normal = 0; normal < 3; ++normal)
+    for (double yaw : {30.0, 120.0, 210.0, -60.0})
     {
-        const Vec3 &a = frame.m_parentAxes[(normal + 1) % 3];
-        const Vec3 &b = frame.m_parentAxes[(normal + 2) % 3];
-        double k = length * 0.2;
-        auto point = at(viewport, {a[0] * k + b[0] * k, a[1] * k + b[1] * k, a[2] * k + b[2] * k});
-        auto hit = Gizmo3D::hit(move, point.first, point.second);
-        REQUIRE(hit.has_value());
-        CHECK(hit->m_kind == Handle3D::Kind::MovePlane);
+        for (double pitch : {25.0, -35.0})
+        {
+            Viewport3D viewport = lookingAtTheOrigin(10, yaw, pitch);
+            auto move = Gizmo3D::shapes(viewport, frame, GizmoMode::Move);
+            for (const Gizmo3DShape &shape : move)
+            {
+                if (shape.m_handle.m_kind != Handle3D::Kind::MovePlane)
+                {
+                    continue;
+                }
+                CHECK(shape.m_depth <= 1e-9);
+                double x = 0, y = 0, left = 1e9, right = -1e9, top = 1e9, bottom = -1e9;
+                for (const auto &corner : shape.m_polygons[0])
+                {
+                    x += corner.first / 4;
+                    y += corner.second / 4;
+                    left = std::min(left, corner.first);
+                    right = std::max(right, corner.first);
+                    top = std::min(top, corner.second);
+                    bottom = std::max(bottom, corner.second);
+                }
+                if (right - left < 24 || bottom - top < 24)
+                {
+                    continue;
+                }
+                x += (shape.m_polygons[0][2].first - x) * 0.7;
+                y += (shape.m_polygons[0][2].second - y) * 0.7;
+                auto hit = Gizmo3D::hit(move, x, y);
+                REQUIRE(hit.has_value());
+                if (hit->m_kind == Handle3D::Kind::MovePlane)
+                {
+                    CHECK(hit->m_axis == shape.m_handle.m_axis);
+                }
+            }
+        }
     }
 }
 

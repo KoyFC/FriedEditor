@@ -280,7 +280,9 @@ namespace fried::editor
                 int a = (normal + 1) % 3, b = (normal + 2) % 3;
                 const Vec3 &ua = frame.m_parentAxes[a];
                 const Vec3 &ub = frame.m_parentAxes[b];
-                auto corner = [&](double alongA, double alongB) { return add(anchor, add(scaled(ua, alongA * length), scaled(ub, alongB * length))); };
+                double towardA = dot(ua, forward) > 0 ? -1 : 1;
+                double towardB = dot(ub, forward) > 0 ? -1 : 1;
+                auto corner = [&](double alongA, double alongB) { return add(anchor, add(scaled(ua, alongA * towardA * length), scaled(ub, alongB * towardB * length))); };
                 Gizmo3DShape shape;
                 shape.m_handle = {Kind::MovePlane, normal};
                 shape.m_color = s_axisColors[normal];
