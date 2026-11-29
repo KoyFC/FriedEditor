@@ -14,6 +14,7 @@ All notable changes to Fried Editor are written here, newest version first.
 ## vX.Y.Z
 
 ### Added
+- The window remembers its position, size and whether it was maximized between runs (under Wayland only the size and maximized state).
 - A view cube in the 3D view: clicking its Top, Bottom, Left, Right, Front or Back face looks at the target from that side.
 - The selection of a 3D object is outlined by the box of its mesh in the object's own axes instead of a screen rectangle (the editor protocol carries the mesh's extent as `box` in `bounds3D`).
 - The output of the build window is selected by line with a click, shift-click or drag instead of moving the window, and Ctrl+C or Copy Selection copies it (Ctrl+A selects all).

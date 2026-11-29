@@ -2,6 +2,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <optional>
 #include <string>
 
 namespace fried::editor
@@ -21,6 +22,18 @@ namespace fried::editor
         // How much the interface is enlarged, 1 when nothing was chosen. It belongs to the user rather than to a project.
         static float uiScale();
         static void setUiScale(float value);
+
+        // Where the main window was, as it is when not maximized, and whether it was maximized. It belongs to the user, and nothing is remembered until the window has been closed once.
+        struct WindowPlacement
+        {
+            int m_x = 0;
+            int m_y = 0;
+            int m_width = 0;
+            int m_height = 0;
+            bool m_isMaximized = false;
+        };
+        static std::optional<WindowPlacement> windowPlacement();
+        static void setWindowPlacement(const WindowPlacement &value);
 
         // How the panels are arranged: "default" or "2x3". It belongs to the user, and "default" is what nothing chosen means.
         static std::string layout();

@@ -99,6 +99,51 @@ namespace fried::editor
         std::ofstream(path) << state.dump(2) << "\n";
     }
 
+    std::optional<EditorState::WindowPlacement> EditorState::windowPlacement()
+    {
+        std::string path = filePath();
+        std::ifstream file(path);
+        if (path.empty() || !file)
+        {
+            return std::nullopt;
+        }
+        Json state = Json::parse(file, nullptr, false);
+        if (!state.is_object() || !state.contains("window") || !state["window"].is_object())
+        {
+            return std::nullopt;
+        }
+        const Json &window = state["window"];
+        auto number = [&window](const char *key) { return window.contains(key) && window[key].is_number_integer() ? window[key].get<int>() : 0; };
+        WindowPlacement placement{number("x"), number("y"), number("width"), number("height"), window.value("maximized", false)};
+        if (placement.m_width < 200 || placement.m_height < 200)
+        {
+            return std::nullopt;
+        }
+        return placement;
+    }
+
+    void EditorState::setWindowPlacement(const WindowPlacement &value)
+    {
+        std::string path = filePath();
+        if (path.empty())
+        {
+            return;
+        }
+        Json state = Json::object();
+        {
+            std::ifstream file(path);
+            Json read = file ? Json::parse(file, nullptr, false) : Json();
+            if (read.is_object())
+            {
+                state = read;
+            }
+        }
+        state["window"] = {{"x", value.m_x}, {"y", value.m_y}, {"width", value.m_width}, {"height", value.m_height}, {"maximized", value.m_isMaximized}};
+        std::error_code ignored;
+        fs::create_directories(fs::path(path).parent_path(), ignored);
+        std::ofstream(path) << state.dump(2) << "\n";
+    }
+
     std::string EditorState::layout()
     {
         std::string path = filePath();

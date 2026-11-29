@@ -47,11 +47,34 @@ TEST_CASE("the last scene of each project is remembered")
     CHECK(EditorState::lastScene("/projects/b") == "menu.scene.json");
 }
 
+TEST_CASE("the window's place is remembered")
+{
+    StateFolder folder;
+    CHECK(!EditorState::windowPlacement());
+
+    EditorState::setWindowPlacement({40, 60, 1200, 800, true});
+    std::optional<EditorState::WindowPlacement> placement = EditorState::windowPlacement();
+    REQUIRE(placement);
+    CHECK(placement->m_x == 40);
+    CHECK(placement->m_y == 60);
+    CHECK(placement->m_width == 1200);
+    CHECK(placement->m_height == 800);
+    CHECK(placement->m_isMaximized);
+
+    EditorState::setUiScale(2.0f);
+    CHECK(EditorState::windowPlacement());
+
+    EditorState::setWindowPlacement({0, 0, 50, 50, false});
+    CHECK(!EditorState::windowPlacement());
+}
+
 TEST_CASE("nothing is remembered when the state is turned off")
 {
     setEnvironment("FRIED_EDITOR_CONFIG", "none");
     EditorState::setLastScene("/projects/a", "level.scene.json");
     CHECK(EditorState::lastScene("/projects/a").empty());
+    EditorState::setWindowPlacement({0, 0, 1200, 800, false});
+    CHECK(!EditorState::windowPlacement());
 }
 
 TEST_CASE("the end of a log is what is shown")

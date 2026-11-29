@@ -24,6 +24,7 @@
 #include <filesystem>
 #include <functional>
 #include <map>
+#include <optional>
 #include <set>
 
 namespace editor_ui
@@ -224,8 +225,22 @@ namespace editor_ui
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
         SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
 
-        SDL_Window *window = SDL_CreateWindow(("Fried Editor " + fried::editor::version()).c_str(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 1500, 900,
-                                              SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
+        fried::editor::EditorState::WindowPlacement normal{SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 1500, 900, false};
+        if (std::optional<fried::editor::EditorState::WindowPlacement> saved = fried::editor::EditorState::windowPlacement())
+        {
+            for (int display = 0; display < SDL_GetNumVideoDisplays(); ++display)
+            {
+                SDL_Rect bounds;
+                SDL_Rect titleBar{saved->m_x, saved->m_y, saved->m_width, 32};
+                if (SDL_GetDisplayBounds(display, &bounds) == 0 && SDL_HasIntersection(&bounds, &titleBar))
+                {
+                    normal = *saved;
+                    break;
+                }
+            }
+        }
+        Uint32 windowFlags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI | (normal.m_isMaximized ? SDL_WINDOW_MAXIMIZED : 0);
+        SDL_Window *window = SDL_CreateWindow(("Fried Editor " + fried::editor::version()).c_str(), normal.m_x, normal.m_y, normal.m_width, normal.m_height, windowFlags);
         if (!window)
         {
             SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Fried Editor", SDL_GetError(), nullptr);
@@ -375,6 +390,12 @@ namespace editor_ui
                 if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_SHOWN)
                 {
                     dialogsDone.erase(event.window.windowID);
+                }
+                if (event.type == SDL_WINDOWEVENT && isMainWindow && (event.window.event == SDL_WINDOWEVENT_MOVED || event.window.event == SDL_WINDOWEVENT_RESIZED)
+                    && !(SDL_GetWindowFlags(window) & (SDL_WINDOW_MAXIMIZED | SDL_WINDOW_MINIMIZED)))
+                {
+                    SDL_GetWindowPosition(window, &normal.m_x, &normal.m_y);
+                    SDL_GetWindowSize(window, &normal.m_width, &normal.m_height);
                 }
                 if (event.type == SDL_WINDOWEVENT && isMainWindow && event.window.event == SDL_WINDOWEVENT_FOCUS_GAINED)
                 {
@@ -934,6 +955,8 @@ namespace editor_ui
         ImGui_ImplSDL2_Shutdown();
         ImGui::DestroyContext();
         SDL_GL_DeleteContext(context);
+        normal.m_isMaximized = (SDL_GetWindowFlags(window) & SDL_WINDOW_MAXIMIZED) != 0;
+        fried::editor::EditorState::setWindowPlacement(normal);
         SDL_DestroyWindow(window);
         SDL_Quit();
         return 0;
