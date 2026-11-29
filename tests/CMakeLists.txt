@@ -18,6 +18,7 @@ add_executable(core_tests
     modules_test.cpp
     game_session_test.cpp
     import_settings_test.cpp
+    pick3d_test.cpp
     player_session_test.cpp
     project_settings_test.cpp
     scene_document_test.cpp

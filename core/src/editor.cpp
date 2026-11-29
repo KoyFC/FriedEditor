@@ -6,6 +6,7 @@
 #include "fried/editor/asset_files.h"
 #include "fried/editor/commands.h"
 #include "fried/editor/editor_state.h"
+#include "fried/editor/pick3d.h"
 #include "fried/editor/script_files.h"
 
 #include "fried/core/engine_location.h"
@@ -1406,16 +1407,7 @@ namespace fried::editor
 
     std::optional<std::string> Editor::hit3D(double frameX, double frameY) const
     {
-        const ObjectBounds3D *nearest = nullptr;
-        for (const ObjectBounds3D &box : m_frame.m_bounds3D)
-        {
-            if (frameX >= box.m_x && frameX < box.m_x + box.m_width && frameY >= box.m_y && frameY < box.m_y + box.m_height
-                && (!nearest || box.m_depth < nearest->m_depth) && !isLocked(box.m_id))
-            {
-                nearest = &box;
-            }
-        }
-        return nearest ? std::optional<std::string>(nearest->m_id) : std::nullopt;
+        return pick3D(m_frameView3D, m_frame.m_bounds3D, frameX, frameY, [this](const std::string &id) { return !isLocked(id); });
     }
 
     DrawList Editor::overlay3D() const

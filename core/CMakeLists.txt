@@ -19,6 +19,7 @@ add_library(fried_editor_core STATIC
     src/message_channel.cpp
     src/modules.cpp
     src/player_builder.cpp
+    src/pick3d.cpp
     src/player_session.cpp
     src/project_settings.cpp
     src/scene_document.cpp

@@ -8,6 +8,7 @@ All notable changes to Fried Editor are written here, newest version first.
 - The Release workflow copies a version's section into its GitHub release, see [Releasing](https://koyfc.github.io/FriedEditor/development/#releasing).
 
 ### Changed
+- Clicking in the 3D view selects the first object the ray meets, by the box of its mesh, so a box standing on a large floor is selected and not the floor.
 - The square between the arrows of the Move gizmo touches them, in 2D and in 3D.
 
 ## vX.Y.Z
